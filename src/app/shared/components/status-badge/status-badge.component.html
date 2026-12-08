@@ -1,0 +1,13 @@
+<span
+  class="rs-badge"
+  [class.rs-badge--compact]="compact()"
+  [class.rs-badge--success]="tone() === 'success'"
+  [class.rs-badge--warning]="tone() === 'warning'"
+  [class.rs-badge--danger]="tone() === 'danger'"
+  [class.rs-badge--info]="tone() === 'info'"
+  [class.rs-badge--terracotta]="tone() === 'terracotta'"
+  [class.rs-badge--neutral]="tone() === 'neutral'"
+>
+  <mat-icon class="rs-badge__icon" aria-hidden="true">{{ icon() }}</mat-icon>
+  <span class="rs-badge__label">{{ label() }}</span>
+</span>

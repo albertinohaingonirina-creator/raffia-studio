@@ -1,0 +1,28 @@
+<div class="tile" [class]="'tile tile--' + tileStyle">
+  <div class="tile__head">
+    <div class="tile__icon-wrap" aria-hidden="true">
+      <mat-icon>{{ icon }}</mat-icon>
+    </div>
+
+    <div class="tile__arrow" aria-hidden="true">
+      <mat-icon>north_east</mat-icon>
+    </div>
+  </div>
+
+  <div class="tile__body">
+    <div class="tile__value-row">
+      <span class="tile__value tabular-nums">{{ value }}</span>
+      @if (pulse && value > 0) {
+        <span class="tile__pulse" aria-label="Attention requise"></span>
+      }
+    </div>
+    <p class="tile__label">{{ label }}</p>
+    <p class="tile__hint">{{ hint }}</p>
+  </div>
+
+  @if (totalRef > 0) {
+    <div class="tile__meter" aria-hidden="true">
+      <div class="tile__meter-fill" [style.width.%]="ratioPercent"></div>
+    </div>
+  }
+</div>

@@ -1,0 +1,228 @@
+<section class="page-head">
+  <div>
+    <h1 class="page-head__title">Conception 3D &amp; Suivi Moules</h1>
+    <p class="page-head__subtitle">
+      Suivi des moules à partir de la réception 2D, délai prévu J+3, préparation CNC et validation finale BE.
+    </p>
+  </div>
+
+  <button
+    type="button"
+    class="rs-btn-secondary"
+    [disabled]="loading()"
+    (click)="loadData(true)"
+  >
+    <mat-icon aria-hidden="true">refresh</mat-icon>
+    <span>{{ loading() ? 'Actualisation…' : 'Actualiser' }}</span>
+  </button>
+</section>
+
+<nav class="page-tabs block-gap" role="tablist">
+  <button
+    type="button"
+    role="tab"
+    class="page-tab"
+    [class.page-tab--active]="activeTab() === 'ALL'"
+    (click)="setTab('ALL')"
+  >
+    <mat-icon aria-hidden="true">view_in_ar</mat-icon>
+    <span>Tous ({{ moules().length }})</span>
+  </button>
+
+  <button
+    type="button"
+    role="tab"
+    class="page-tab"
+    [class.page-tab--active]="activeTab() === 'IN_PROGRESS'"
+    (click)="setTab('IN_PROGRESS')"
+  >
+    <mat-icon aria-hidden="true">schedule</mat-icon>
+    <span>En cours ({{ inProgressCount() }})</span>
+  </button>
+
+  <button
+    type="button"
+    role="tab"
+    class="page-tab"
+    [class.page-tab--active]="activeTab() === 'ACTION'"
+    (click)="setTab('ACTION')"
+  >
+    <mat-icon aria-hidden="true">fact_check</mat-icon>
+    <span>À contrôler / Valider ({{ actionNeededCount() }})</span>
+  </button>
+
+  <button
+    type="button"
+    role="tab"
+    class="page-tab"
+    [class.page-tab--active]="activeTab() === 'VALIDATED'"
+    (click)="setTab('VALIDATED')"
+  >
+    <mat-icon aria-hidden="true">verified</mat-icon>
+    <span>Validés BE ({{ validatedCount() }})</span>
+  </button>
+</nav>
+
+<section class="toolbar rs-card-flat block-gap">
+  <div class="search-box">
+    <mat-icon class="search-box__icon" aria-hidden="true">search</mat-icon>
+    <input
+      type="search"
+      [formControl]="searchControl"
+      class="rs-input search-box__input"
+      placeholder="Code Sylob, dossier, client, équipe moule…"
+    />
+  </div>
+  <span class="toolbar__count tabular-nums">{{ filteredMoules().length }} moule(s)</span>
+</section>
+
+<section class="responsive-card-table" aria-label="Tableau Suivi Moules">
+  <table class="r-table">
+    <thead>
+      <tr>
+        <th style="width: 24%;">Dossier &amp; Client</th>
+        <th style="width: 17%;">Délais &amp; Retard</th>
+        <th style="width: 12%;">Équipe Moule</th>
+        <th style="width: 18%;">3D &amp; Préparation CNC</th>
+        <th style="width: 19%;">Contrôle &amp; Validation BE</th>
+        <th style="width: 10%;" class="text-right">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      @if (loading() && moules().length === 0) {
+        <tr>
+          <td colspan="6">
+            <div class="rs-skeleton" style="height: 24px; width: 100%;"></div>
+          </td>
+        </tr>
+      } @else if (filteredMoules().length === 0) {
+        <tr>
+          <td colspan="6" class="empty-cell">Aucun moule dans cet onglet.</td>
+        </tr>
+      } @else {
+        @for (m of filteredMoules(); track m.idDemande) {
+          <tr [class.row-cloture]="m.validationBE">
+            <td data-label="Dossier & Client" class="break-cell">
+              <span class="sylob-pill tabular-nums">{{ m.codeSylob || '—' }}</span>
+              <div class="dossier-code"><strong>{{ m.dossierCode || m.idDemande }}</strong></div>
+              <div class="sub-meta">{{ m.client || '—' }} · {{ m.reference || '—' }}</div>
+            </td>
+
+            <td data-label="Délais & Retard" class="tabular-nums">
+              <div class="sub-meta">2D : {{ formatDateOnly(m.dateReception2D) }}</div>
+              <div class="sub-meta">J+3 : {{ formatDateOnly(m.datePrevueMoule) }}</div>
+              <span class="delay-pill" [class.delay-pill--late]="m.retardJours > 0">
+                {{ m.retardJours > 0 ? '+' + m.retardJours + ' j retard' : 'À l\'heure' }}
+              </span>
+            </td>
+
+            <td data-label="Équipe Moule" class="break-cell">
+              <strong>{{ m.teamMoule || '—' }}</strong>
+            </td>
+
+            <td data-label="3D & CNC">
+              <div class="badge-stack">
+                <app-status-badge [status]="m.statutConception3D" [compact]="true" />
+                <app-status-badge [status]="m.statutPrepCNC" [compact]="true" />
+              </div>
+            </td>
+
+            <td data-label="Contrôle & BE">
+              <div class="badge-stack">
+                <app-status-badge [status]="m.statutControleMoule" [compact]="true" />
+                <app-status-badge [status]="m.validationBE ? 'Validé BE' : 'En attente'" [compact]="true" />
+              </div>
+            </td>
+
+            <td data-label="Action" class="text-right">
+              <button type="button" class="rs-btn-secondary btn-sm" (click)="openDrawer(m)">
+                <mat-icon aria-hidden="true">edit</mat-icon>
+                <span>Modifier</span>
+              </button>
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</section>
+
+<!-- POPUP DEPLAÇABLE : SUIVI MOULE -->
+@if (selectedMoule(); as m) {
+  <div class="rs-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="rs-modal-card" appDraggableModal>
+      <div class="rs-modal-header" data-drag-handle title="Cliquer-glisser pour déplacer">
+        <div class="rs-modal-header__left">
+          <span class="drag-dots" aria-hidden="true">⋮⋮</span>
+          <h2>Suivi Moule — {{ m.codeSylob }}</h2>
+        </div>
+        <button type="button" class="rs-modal-close" (click)="closeDrawer()" aria-label="Fermer">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <form [formGroup]="editForm" (ngSubmit)="onSave()" class="rs-modal-body" novalidate>
+        <div class="preview-strip">
+          <div><strong>Dossier :</strong> {{ m.dossierCode }}</div>
+          <div><strong>Client / Réf :</strong> {{ m.client }} · {{ m.reference }}</div>
+        </div>
+
+        <div class="modal-grid">
+          <div>
+            <label for="m-team" class="rs-label">Équipe / Responsable Moule</label>
+            <input id="m-team" type="text" formControlName="teamMoule" class="rs-input" placeholder="Ex : Bernardo, CNC, Haja…" />
+          </div>
+          <div>
+            <label for="m-3d" class="rs-label">Statut Conception 3D</label>
+            <select id="m-3d" formControlName="statutConception3D" class="rs-select">
+              @for (opt of statut3DOptions; track opt) {
+                <option [value]="opt">{{ opt }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label for="m-cnc" class="rs-label">Préparation CNC</label>
+            <select id="m-cnc" formControlName="statutPrepCNC" class="rs-select">
+              @for (opt of statutCNCOptions; track opt) {
+                <option [value]="opt">{{ opt }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label for="m-ctrl" class="rs-label">Contrôle Moule</label>
+            <select id="m-ctrl" formControlName="statutControleMoule" class="rs-select">
+              @for (opt of statutControleOptions; track opt) {
+                <option [value]="opt">{{ opt }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="be-box" [class.be-box--disabled]="!canValidateBE()">
+          <label class="be-check">
+            <input type="checkbox" formControlName="validationBE" [attr.disabled]="!canValidateBE() ? true : null" />
+            <span>Validation finale Bureau d'Études (clôture le dossier)</span>
+          </label>
+          @if (!auth.isAdmin()) {
+            <span class="sub-meta">Réservé au Responsable BE (ADMIN_BE).</span>
+          } @else if (!canValidateBE()) {
+            <span class="sub-meta">Le contrôle doit d'abord être marqué « Conforme ».</span>
+          }
+        </div>
+
+        <div>
+          <label for="m-comm" class="rs-label">Commentaires</label>
+          <textarea id="m-comm" rows="2" formControlName="commentaires" class="rs-textarea" placeholder="Remarques CNC, blocages ou retouches…"></textarea>
+        </div>
+
+        <div class="rs-modal-footer">
+          <button type="button" class="rs-btn-secondary" (click)="closeDrawer()">Annuler</button>
+          <button type="submit" class="rs-btn-primary" [disabled]="saving()">
+            <mat-icon aria-hidden="true">save</mat-icon>
+            <span>{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

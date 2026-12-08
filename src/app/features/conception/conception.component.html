@@ -1,0 +1,238 @@
+<section class="page-head">
+  <div>
+    <h1 class="page-head__title">Conception 2D</h1>
+    <p class="page-head__subtitle">
+      Prise en charge BE, complexité horaire (07h30–16h00), dépôt Drive et sas de vérification 5 minutes.
+    </p>
+  </div>
+
+  <div class="page-head__actions">
+    @if (activeVerificationCount() > 0) {
+      <span class="verif-pill tabular-nums">
+        <mat-icon aria-hidden="true">schedule</mat-icon>
+        {{ activeVerificationCount() }} en vérification active
+      </span>
+    }
+    <button
+      type="button"
+      class="rs-btn-secondary"
+      [disabled]="loading()"
+      (click)="loadData(true)"
+    >
+      <mat-icon aria-hidden="true">refresh</mat-icon>
+      <span>{{ loading() ? 'Actualisation…' : 'Actualiser' }}</span>
+    </button>
+  </div>
+</section>
+
+<nav class="page-tabs block-gap" role="tablist">
+  <button
+    type="button"
+    role="tab"
+    class="page-tab"
+    [class.page-tab--active]="activeTab() === 'ALL'"
+    (click)="setTab('ALL')"
+  >
+    <mat-icon aria-hidden="true">folder_open</mat-icon>
+    <span>Toutes ({{ conceptions().length }})</span>
+  </button>
+
+  <button
+    type="button"
+    role="tab"
+    class="page-tab"
+    [class.page-tab--active]="activeTab() === 'PENDING'"
+    (click)="setTab('PENDING')"
+  >
+    <mat-icon aria-hidden="true">architecture</mat-icon>
+    <span>À traiter ({{ pendingCount() }})</span>
+  </button>
+
+  <button
+    type="button"
+    role="tab"
+    class="page-tab"
+    [class.page-tab--active]="activeTab() === 'VALIDATED'"
+    (click)="setTab('VALIDATED')"
+  >
+    <mat-icon aria-hidden="true">check_circle</mat-icon>
+    <span>Validées découpe ({{ validatedCount() }})</span>
+  </button>
+</nav>
+
+<section class="toolbar rs-card-flat block-gap">
+  <div class="search-box">
+    <mat-icon class="search-box__icon" aria-hidden="true">search</mat-icon>
+    <input
+      type="search"
+      [formControl]="searchControl"
+      class="rs-input search-box__input"
+      placeholder="Rechercher par Sylob, dossier, client ou responsable…"
+    />
+  </div>
+  <span class="toolbar__hint">Simple : 1h · Moyenne : 8h · Complexe : 14h ouvrées</span>
+</section>
+
+<section class="responsive-card-table" aria-label="Tableau Conception 2D">
+  <table class="r-table">
+    <thead>
+      <tr>
+        <th style="width: 9%;">Sylob</th>
+        <th style="width: 26%;">Dossier &amp; Client</th>
+        <th style="width: 22%;">Responsable &amp; Délai</th>
+        <th style="width: 21%;">Statut &amp; Sas 5 min</th>
+        <th style="width: 12%;">Fichier 2D</th>
+        <th style="width: 10%;" class="text-right">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      @if (loading() && conceptions().length === 0) {
+        <tr>
+          <td colspan="6">
+            <div class="rs-skeleton" style="height: 24px; width: 100%;"></div>
+          </td>
+        </tr>
+      } @else if (filteredConceptions().length === 0) {
+        <tr>
+          <td colspan="6" class="empty-cell">Aucun dossier dans cet onglet.</td>
+        </tr>
+      } @else {
+        @for (c of filteredConceptions(); track c.idDemande) {
+          <tr>
+            <td data-label="Code Sylob">
+              <span class="sylob-pill tabular-nums">{{ c.codeSylob || '—' }}</span>
+            </td>
+            <td data-label="Dossier & Client" class="break-cell">
+              <strong>{{ c.dossierCode || c.idDemande }}</strong>
+              <div class="sub-meta">
+                {{ c.client || '—' }} · {{ c.reference || '—' }}
+              </div>
+            </td>
+            <td data-label="Responsable & Délai" class="break-cell">
+              <div><strong>{{ c.responsableConception || 'Non assigné' }}</strong></div>
+              @if (c.complexite) {
+                <div class="sub-meta tabular-nums">
+                  {{ c.complexite }} ({{ getDelaiLabel(c.complexite) }}) · Limite : {{ formatDate(c.dateLimite) }}
+                </div>
+              }
+            </td>
+            <td data-label="Statut & Sas 5 min">
+              <div class="status-col">
+                <app-status-badge [status]="c.statutConception" [compact]="true" />
+                @if (isInVerification(c) && getRemainingMs(c) > 0) {
+                  <div class="sas-row">
+                    <span class="sas-timer tabular-nums">{{ formatCountdown(getRemainingMs(c)) }}</span>
+                    <button
+                      type="button"
+                      class="rs-btn-danger btn-xs"
+                      [disabled]="withdrawingId() === c.idDemande"
+                      (click)="onWithdraw(c, 'Retiré')"
+                    >
+                      Retirer
+                    </button>
+                    <button
+                      type="button"
+                      class="rs-btn-warning btn-xs"
+                      [disabled]="withdrawingId() === c.idDemande"
+                      (click)="onWithdraw(c, 'Rejeté')"
+                    >
+                      Rejeter
+                    </button>
+                  </div>
+                } @else if (isInVerification(c) && getRemainingMs(c) === 0) {
+                  <span class="sub-meta">Validation imminente…</span>
+                }
+              </div>
+            </td>
+            <td data-label="Fichier 2D" class="break-cell">
+              @if (c.fichierUrl) {
+                <a [href]="c.fichierUrl" target="_blank" rel="noopener" class="file-link">
+                  {{ c.fichierNom || 'Voir fichier' }}
+                </a>
+              } @else {
+                <span class="sub-meta">Aucun</span>
+              }
+            </td>
+            <td data-label="Action" class="text-right">
+              <button type="button" class="rs-btn-secondary btn-sm" (click)="openDrawer(c)">
+                <mat-icon aria-hidden="true">edit</mat-icon>
+                <span>Gérer</span>
+              </button>
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</section>
+
+<!-- POPUP DEPLAÇABLE : CONCEPTION 2D -->
+@if (selectedItem(); as item) {
+  <div class="rs-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="rs-modal-card" appDraggableModal>
+      <div class="rs-modal-header" data-drag-handle title="Cliquer-glisser pour déplacer">
+        <div class="rs-modal-header__left">
+          <span class="drag-dots" aria-hidden="true">⋮⋮</span>
+          <h2>Conception 2D — {{ item.codeSylob }}</h2>
+        </div>
+        <button type="button" class="rs-modal-close" (click)="closeDrawer()" aria-label="Fermer">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <div class="rs-modal-body">
+        <div class="preview-strip">
+          <div><strong>Dossier :</strong> {{ item.dossierCode }}</div>
+          <div><strong>Client / Réf :</strong> {{ item.client }} · {{ item.reference }}</div>
+          @if (item.gabaritsAuto) {
+            <div><strong>Gabarits :</strong> {{ item.gabaritsAuto }}</div>
+          }
+        </div>
+
+        <form [formGroup]="assignForm" (ngSubmit)="onAssignSubmit()" class="modal-section">
+          <h3 class="section-label">1. Prise en charge &amp; Complexité</h3>
+          <div class="modal-grid">
+            <div>
+              <label for="c-resp" class="rs-label">Responsable conception *</label>
+              <input id="c-resp" type="text" formControlName="responsableConception" class="rs-input" />
+            </div>
+            <div>
+              <label for="c-comp" class="rs-label">Complexité *</label>
+              <select id="c-comp" formControlName="complexite" class="rs-select">
+                @for (opt of complexiteOptions; track opt.value) {
+                  <option [value]="opt.value">{{ opt.label }} ({{ opt.delai }})</option>
+                }
+              </select>
+            </div>
+          </div>
+          <div class="section-actions">
+            <button type="submit" class="rs-btn-primary" [disabled]="savingAssign() || item.verrouille">
+              <mat-icon aria-hidden="true">save</mat-icon>
+              <span>{{ savingAssign() ? 'Enregistrement…' : 'Enregistrer la prise en charge' }}</span>
+            </button>
+          </div>
+        </form>
+
+        <div class="modal-section">
+          <h3 class="section-label">2. Dépôt fichier 2D (Sas 5 min vers Drive)</h3>
+          <div class="upload-box">
+            <label class="rs-btn-secondary upload-btn">
+              <mat-icon aria-hidden="true">upload_file</mat-icon>
+              <span>{{ selectedFile() ? selectedFile()!.name : 'Choisir un fichier 2D (DXF, PDF, PNG…)' }}</span>
+              <input type="file" hidden (change)="onFileSelected($event)" />
+            </label>
+            <button
+              type="button"
+              class="rs-btn-primary"
+              [disabled]="!selectedFile() || uploadingFile() || item.verrouille"
+              (click)="onUploadFile()"
+            >
+              <mat-icon aria-hidden="true">cloud_upload</mat-icon>
+              <span>{{ uploadingFile() ? 'Envoi vers Drive…' : 'Envoyer le fichier' }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}

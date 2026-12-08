@@ -1,0 +1,23 @@
+<div class="rs-toast-stack" aria-live="polite" aria-atomic="true">
+  @for (item of toast.items(); track item.id) {
+    <div class="rs-toast" [class]="'rs-toast rs-toast--' + item.tone" role="status">
+      <div class="rs-toast__badge" aria-hidden="true">
+        <mat-icon>{{ iconFor(item.tone) }}</mat-icon>
+      </div>
+      <div class="rs-toast__body">
+        <p class="rs-toast__title">{{ item.title }}</p>
+        @if (item.message) {
+          <p class="rs-toast__msg">{{ item.message }}</p>
+        }
+      </div>
+      <button
+        type="button"
+        class="rs-toast__close"
+        aria-label="Fermer la notification"
+        (click)="toast.dismiss(item.id)"
+      >
+        <mat-icon aria-hidden="true">close</mat-icon>
+      </button>
+    </div>
+  }
+</div>

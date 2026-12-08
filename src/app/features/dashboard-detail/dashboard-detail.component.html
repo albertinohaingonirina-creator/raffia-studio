@@ -1,0 +1,91 @@
+<section class="page-head">
+  <div>
+    <a routerLink="/dashboard" class="back-link">
+      <mat-icon aria-hidden="true">arrow_back</mat-icon>
+      <span>Retour au Tableau de bord</span>
+    </a>
+    <div class="title-row">
+      <div class="title-icon">
+        <mat-icon>{{ meta().icon }}</mat-icon>
+      </div>
+      <div>
+        <h1 class="page-head__title">{{ meta().title }}</h1>
+        <p class="page-head__subtitle">{{ meta().subtitle }}</p>
+      </div>
+    </div>
+  </div>
+
+  <button
+    type="button"
+    class="rs-btn-secondary"
+    [disabled]="loading()"
+    (click)="load(true)"
+  >
+    <mat-icon aria-hidden="true">refresh</mat-icon>
+    <span>{{ loading() ? 'Actualisation…' : 'Actualiser' }}</span>
+  </button>
+</section>
+
+<section class="toolbar rs-card-flat block-gap">
+  <div class="toolbar__search">
+    <mat-icon class="toolbar__icon" aria-hidden="true">search</mat-icon>
+    <input
+      type="search"
+      [formControl]="searchControl"
+      class="rs-input toolbar__input"
+      placeholder="Filtrer par Code Sylob, Dossier, Client ou Référence…"
+    />
+  </div>
+  <span class="toolbar__count tabular-nums">{{ filteredRows().length }} élément(s)</span>
+</section>
+
+<!-- Tableau 100 % responsive sans glissade horizontale -->
+<section class="responsive-card-table">
+  <table class="r-table">
+    <thead>
+      <tr>
+        <th style="width: 11%;">Sylob</th>
+        <th style="width: 28%;">Dossier</th>
+        <th style="width: 17%;">Client / Réf</th>
+        <th style="width: 20%;">Détails</th>
+        <th style="width: 12%;">Date</th>
+        <th style="width: 12%;">Statut</th>
+      </tr>
+    </thead>
+    <tbody>
+      @if (filteredRows().length === 0) {
+        <tr>
+          <td colspan="6" class="empty-cell">
+            <mat-icon class="empty-icon" aria-hidden="true">inventory_2</mat-icon>
+            <p class="empty-title">Aucun dossier dans cette catégorie</p>
+          </td>
+        </tr>
+      } @else {
+        @for (row of filteredRows(); track row.id) {
+          <tr>
+            <td data-label="Code Sylob">
+              <span class="sylob-pill tabular-nums">{{ row.codeSylob || '—' }}</span>
+            </td>
+            <td data-label="Dossier" class="break-cell">
+              <strong>{{ row.dossierCode || row.id }}</strong>
+              @if (canOpenTarget(row)) {
+                <a [routerLink]="row.targetRoute" class="inline-open-link">
+                  Ouvrir l'atelier <mat-icon>open_in_new</mat-icon>
+                </a>
+              }
+            </td>
+            <td data-label="Client / Réf" class="break-cell">
+              <div><strong>{{ row.client || '—' }}</strong></div>
+              <div class="sub-text">{{ row.reference || '—' }}</div>
+            </td>
+            <td data-label="Détails" class="break-cell">{{ row.detailLabel || '—' }}</td>
+            <td data-label="Date" class="tabular-nums">{{ row.dateLabel }}</td>
+            <td data-label="Statut">
+              <app-status-badge [status]="row.statut" [compact]="true" />
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</section>

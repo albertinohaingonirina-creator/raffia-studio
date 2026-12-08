@@ -1,0 +1,648 @@
+<section class="page-head">
+  <div>
+    <h1 class="page-head__title">Administration</h1>
+    <p class="page-head__subtitle">
+      Gestion des utilisateurs, matrice globale &amp; droits individuels, CRUD demandes et verrouillage J+5.
+    </p>
+  </div>
+
+  <div class="page-head__actions">
+    @if (activeTab() === 'USERS') {
+      <button type="button" class="rs-btn-primary" (click)="openCreateUserModal()">
+        <mat-icon aria-hidden="true">person_add</mat-icon>
+        <span>Nouvel utilisateur</span>
+      </button>
+    } @else if (activeTab() === 'MATRIX' && matrixMode() === 'ROLE') {
+      <button type="button" class="rs-btn-primary" [disabled]="savingMatrix()" (click)="saveMatrix()">
+        <mat-icon aria-hidden="true">save</mat-icon>
+        <span>{{ savingMatrix() ? 'Enregistrement…' : 'Enregistrer matrice rôles' }}</span>
+      </button>
+    } @else if (activeTab() === 'MATRIX' && matrixMode() === 'USER' && matrixSelectedUser()) {
+      <button type="button" class="rs-btn-primary" [disabled]="savingUserPerms()" (click)="saveMatrixUserPermissions()">
+        <mat-icon aria-hidden="true">save</mat-icon>
+        <span>{{ savingUserPerms() ? 'Enregistrement…' : 'Enregistrer pour cet utilisateur' }}</span>
+      </button>
+    }
+    <button
+      type="button"
+      class="rs-btn-secondary"
+      [disabled]="loading()"
+      (click)="loadAll(true)"
+    >
+      <mat-icon aria-hidden="true">refresh</mat-icon>
+      <span>{{ loading() ? 'Actualisation…' : 'Actualiser' }}</span>
+    </button>
+  </div>
+</section>
+
+<!-- Onglets Administration -->
+<nav class="admin-tabs block-gap" role="tablist">
+  <button
+    type="button"
+    role="tab"
+    class="admin-tab"
+    [class.admin-tab--active]="activeTab() === 'USERS'"
+    (click)="setTab('USERS')"
+  >
+    <mat-icon aria-hidden="true">people</mat-icon>
+    <span>Utilisateurs ({{ users().length }})</span>
+  </button>
+
+  <button
+    type="button"
+    role="tab"
+    class="admin-tab"
+    [class.admin-tab--active]="activeTab() === 'MATRIX'"
+    (click)="setTab('MATRIX')"
+  >
+    <mat-icon aria-hidden="true">grid_view</mat-icon>
+    <span>Matrice d'activité &amp; Droits</span>
+  </button>
+
+  <button
+    type="button"
+    role="tab"
+    class="admin-tab"
+    [class.admin-tab--active]="activeTab() === 'DEMANDES'"
+    (click)="setTab('DEMANDES')"
+  >
+    <mat-icon aria-hidden="true">folder_open</mat-icon>
+    <span>Demandes CRUD ({{ demandes().length }})</span>
+  </button>
+
+  <button
+    type="button"
+    role="tab"
+    class="admin-tab"
+    [class.admin-tab--active]="activeTab() === 'LOCKED'"
+    (click)="setTab('LOCKED')"
+  >
+    <mat-icon aria-hidden="true">lock</mat-icon>
+    <span>Verrouillées J+5 ({{ lockedDemandes().length }})</span>
+  </button>
+</nav>
+
+<!-- ONGLET 1 : UTILISATEURS -->
+@if (activeTab() === 'USERS') {
+  <section class="rs-table-wrapper">
+    <table class="rs-table">
+      <thead>
+        <tr>
+          <th>Nom complet</th>
+          <th>Adresse e-mail</th>
+          <th>Rôle &amp; Droits</th>
+          <th>Statut</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading() && users().length === 0) {
+          <tr>
+            <td colspan="5">
+              <div class="rs-skeleton" style="height: 22px; width: 100%;"></div>
+            </td>
+          </tr>
+        } @else if (users().length === 0) {
+          <tr>
+            <td colspan="5" class="empty-cell">Aucun utilisateur enregistré.</td>
+          </tr>
+        } @else {
+          @for (u of users(); track u.id || u.email) {
+            <tr>
+              <td>
+                <div class="user-cell">
+                  @if (u.avatarUrl) {
+                    <img [src]="u.avatarUrl" alt="Avatar" class="user-cell__img" />
+                  } @else {
+                    <span class="user-cell__init">{{ (u.nomComplet || u.email).slice(0, 2).toUpperCase() }}</span>
+                  }
+                  <strong>{{ u.nomComplet || '—' }}</strong>
+                </div>
+              </td>
+              <td>{{ u.email }}</td>
+              <td>
+                <div class="role-stack">
+                  <span class="role-pill">{{ getRoleLabel(u.role) }}</span>
+                  @if (hasCustomPermissions(u)) {
+                    <span class="custom-badge">Personnalisé ({{ u.permissions!.length }})</span>
+                  }
+                </div>
+              </td>
+              <td><app-status-badge [status]="u.actif !== false ? 'Actif' : 'Désactivé'" [compact]="true" /></td>
+              <td class="text-right">
+                <div class="row-actions">
+                  <button type="button" class="rs-btn-primary btn-sm" (click)="openUserPermissionsModal(u)" title="Affecter des droits à cet utilisateur">
+                    <mat-icon aria-hidden="true">vpn_key</mat-icon>
+                    <span>Droits</span>
+                  </button>
+                  <button type="button" class="rs-btn-secondary btn-sm" (click)="openEditUserModal(u)">
+                    <mat-icon aria-hidden="true">edit</mat-icon>
+                    <span>Modifier</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="rs-btn-danger btn-sm"
+                    [disabled]="busyId() === u.id || u.id === auth.user()?.id"
+                    (click)="onDeleteUser(u)"
+                  >
+                    <mat-icon aria-hidden="true">delete</mat-icon>
+                    <span>Supprimer</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </section>
+}
+
+<!-- ONGLET 2 : MATRICE D'ACTIVITE & DROITS (PAR ROLE OU PAR UTILISATEUR) -->
+@if (activeTab() === 'MATRIX') {
+  <section class="matrix-card rs-card">
+    <div class="matrix-card__top">
+      <div>
+        <h2 class="matrix-card__title">Matrice des permissions (A à Z)</h2>
+        <p class="matrix-card__sub">
+          Configurez les accès par défaut de chaque rôle OU affectez des droits sur-mesure à un utilisateur précis.
+        </p>
+      </div>
+
+      <div class="mode-switch">
+        <button
+          type="button"
+          class="mode-btn"
+          [class.mode-btn--active]="matrixMode() === 'ROLE'"
+          (click)="setMatrixMode('ROLE')"
+        >
+          Par Rôle (Défaut)
+        </button>
+        <button
+          type="button"
+          class="mode-btn"
+          [class.mode-btn--active]="matrixMode() === 'USER'"
+          (click)="setMatrixMode('USER')"
+        >
+          Par Utilisateur (Personnalisé)
+        </button>
+      </div>
+    </div>
+
+    <!-- MODE A : MATRICE PAR ROLE -->
+    @if (matrixMode() === 'ROLE') {
+      <div class="matrix-wrapper">
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th style="width: 40%;">Fonctionnalité / Activité système</th>
+              <th style="width: 12%;" class="text-center">Chargée d'Études</th>
+              <th style="width: 12%;" class="text-center">Responsable Conception</th>
+              <th style="width: 12%;" class="text-center">Agent Découpe</th>
+              <th style="width: 12%;" class="text-center">Équipe Moule</th>
+              <th style="width: 12%;" class="text-center">Admin BE</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (mod of permissionModules; track mod.id) {
+              <tr class="module-header-row">
+                <td colspan="6">
+                  <div class="module-header-cell">
+                    <mat-icon aria-hidden="true">{{ mod.icon }}</mat-icon>
+                    <span>{{ mod.title }}</span>
+                  </div>
+                </td>
+              </tr>
+              @for (perm of mod.permissions; track perm.key) {
+                <tr>
+                  <td>
+                    <div class="perm-info">
+                      <strong>{{ perm.label }}</strong>
+                      <span class="perm-cat">{{ perm.description }}</span>
+                    </div>
+                  </td>
+                  <td class="text-center">
+                    <label class="check-box-center">
+                      <input type="checkbox" [checked]="hasPermissionInMatrix('CHARGE_ETUDES', perm.key)" (change)="toggleMatrixPermission('CHARGE_ETUDES', perm.key, $event)" />
+                    </label>
+                  </td>
+                  <td class="text-center">
+                    <label class="check-box-center">
+                      <input type="checkbox" [checked]="hasPermissionInMatrix('CONCEPTION', perm.key)" (change)="toggleMatrixPermission('CONCEPTION', perm.key, $event)" />
+                    </label>
+                  </td>
+                  <td class="text-center">
+                    <label class="check-box-center">
+                      <input type="checkbox" [checked]="hasPermissionInMatrix('DECOUPE', perm.key)" (change)="toggleMatrixPermission('DECOUPE', perm.key, $event)" />
+                    </label>
+                  </td>
+                  <td class="text-center">
+                    <label class="check-box-center">
+                      <input type="checkbox" [checked]="hasPermissionInMatrix('MOULE', perm.key)" (change)="toggleMatrixPermission('MOULE', perm.key, $event)" />
+                    </label>
+                  </td>
+                  <td class="text-center">
+                    <label class="check-box-center">
+                      <input type="checkbox" [checked]="hasPermissionInMatrix('ADMIN_BE', perm.key)" (change)="toggleMatrixPermission('ADMIN_BE', perm.key, $event)" />
+                    </label>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <!-- MODE B : AFFECTATION PAR UTILISATEUR -->
+    @if (matrixMode() === 'USER') {
+      <div class="user-picker-bar rs-card-flat block-gap">
+        <div class="user-picker-bar__select">
+          <label for="mat-user" class="rs-label">Sélectionner l'utilisateur à configurer :</label>
+          <select id="mat-user" class="rs-select" [value]="matrixUserId()" (change)="onMatrixUserSelectChange($event)">
+            @for (u of users(); track u.id) {
+              <option [value]="u.id">{{ u.nomComplet }} ({{ getRoleLabel(u.role) }}) — {{ u.email }}</option>
+            }
+          </select>
+        </div>
+
+        @if (matrixSelectedUser(); as su) {
+          <div class="user-picker-bar__meta">
+            @if (hasCustomPermissions(su)) {
+              <span class="custom-badge">Droits personnalisés actifs</span>
+              <button type="button" class="rs-btn-secondary btn-sm" [disabled]="savingUserPerms()" (click)="resetMatrixUserToRole()">
+                <mat-icon aria-hidden="true">undo</mat-icon>
+                <span>Réinitialiser selon rôle</span>
+              </button>
+            } @else {
+              <span class="role-pill">Hérite du rôle : {{ getRoleLabel(su.role) }}</span>
+            }
+          </div>
+        }
+      </div>
+
+      @if (matrixSelectedUser()) {
+        <div class="perms-grid perms-grid--full">
+          @for (mod of permissionModules; track mod.id) {
+            <div class="perm-group rs-card-flat">
+              <div class="perm-group__title">
+                <mat-icon aria-hidden="true">{{ mod.icon }}</mat-icon>
+                <span>{{ mod.title }}</span>
+              </div>
+              <div class="perm-group__list">
+                @for (p of mod.permissions; track p.key) {
+                  <label class="perm-item">
+                    <input
+                      type="checkbox"
+                      [checked]="isMatrixUserPermChecked(p.key)"
+                      (change)="toggleMatrixUserPerm(p.key, $event)"
+                    />
+                    <div>
+                      <span class="perm-item__label">{{ p.label }}</span>
+                      <span class="perm-item__desc">{{ p.description }}</span>
+                    </div>
+                  </label>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    }
+  </section>
+}
+
+<!-- ONGLET 3 : DEMANDES CRUD -->
+@if (activeTab() === 'DEMANDES') {
+  <div class="toolbar rs-card-flat block-gap">
+    <div class="toolbar__search">
+      <mat-icon class="toolbar__icon" aria-hidden="true">search</mat-icon>
+      <input
+        type="search"
+        [formControl]="demandeSearchControl"
+        class="rs-input toolbar__input"
+        placeholder="Rechercher une demande par Code Sylob, client, référence ou demandeur…"
+      />
+    </div>
+    <span class="toolbar__count tabular-nums">{{ filteredDemandes().length }} dossier(s)</span>
+  </div>
+
+  <section class="rs-table-wrapper">
+    <table class="rs-table">
+      <thead>
+        <tr>
+          <th>Code Sylob</th>
+          <th>Dossier</th>
+          <th>Client / Réf</th>
+          <th>Type &amp; Support</th>
+          <th class="text-right">Qté</th>
+          <th>Statut</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (filteredDemandes().length === 0) {
+          <tr>
+            <td colspan="7" class="empty-cell">Aucune demande trouvée.</td>
+          </tr>
+        } @else {
+          @for (d of filteredDemandes(); track d.idDemande) {
+            <tr [class.row-cloture]="d.cloture">
+              <td class="mono tabular-nums">{{ d.codeSylob || '—' }}</td>
+              <td><strong>{{ d.dossierCode || d.idDemande }}</strong></td>
+              <td>{{ d.client }} · {{ d.reference }}</td>
+              <td>{{ d.typeProduit }} ({{ d.support }})</td>
+              <td class="text-right tabular-nums">{{ d.quantite }}</td>
+              <td><app-status-badge [status]="d.statutGlobal" [compact]="true" /></td>
+              <td class="text-right">
+                <div class="row-actions">
+                  <button type="button" class="rs-btn-secondary btn-sm" (click)="openEditDemandeModal(d)">
+                    <mat-icon aria-hidden="true">edit</mat-icon>
+                    <span>Modifier</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="rs-btn-danger btn-sm"
+                    [disabled]="busyId() === d.idDemande"
+                    (click)="onDeleteDemande(d)"
+                  >
+                    <mat-icon aria-hidden="true">delete</mat-icon>
+                    <span>Supprimer</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </section>
+}
+
+<!-- ONGLET 4 : VERROUILLEES J+5 -->
+@if (activeTab() === 'LOCKED') {
+  <section class="rs-table-wrapper">
+    <table class="rs-table">
+      <thead>
+        <tr>
+          <th>Code Sylob</th>
+          <th>Dossier</th>
+          <th>Client / Référence</th>
+          <th>Demandeur</th>
+          <th>Date demande</th>
+          <th>Statut</th>
+          <th class="text-right">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (lockedDemandes().length === 0) {
+          <tr>
+            <td colspan="7" class="empty-cell">
+              <mat-icon class="empty-icon" aria-hidden="true">lock_open</mat-icon>
+              <span>Aucune demande verrouillée à J+5 actuellement.</span>
+            </td>
+          </tr>
+        } @else {
+          @for (d of lockedDemandes(); track d.idDemande || d.dossierCode) {
+            <tr class="row-verrouille">
+              <td class="mono tabular-nums">{{ d.codeSylob || '—' }}</td>
+              <td><strong>{{ d.dossierCode || d.idDemande }}</strong></td>
+              <td>{{ d.client }} · {{ d.reference }}</td>
+              <td>{{ d.demandeur || '—' }}</td>
+              <td class="tabular-nums nowrap">{{ formatDate(d.dateDemande) }}</td>
+              <td><app-status-badge [status]="d.statutGlobal" [compact]="true" /></td>
+              <td class="text-right">
+                <button
+                  type="button"
+                  class="rs-btn-primary btn-sm"
+                  [disabled]="busyId() === d.idDemande"
+                  (click)="onUnlock(d)"
+                >
+                  <mat-icon aria-hidden="true">lock_open</mat-icon>
+                  <span>Déverrouiller</span>
+                </button>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </section>
+}
+
+<!-- POPUP DEPLAÇABLE : CREATION / EDITION UTILISATEUR -->
+@if (userModalOpen()) {
+  <div class="rs-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="rs-modal-card rs-modal-card--md" appDraggableModal>
+      <div class="rs-modal-header" data-drag-handle title="Cliquer-glisser pour déplacer">
+        <div class="rs-modal-header__left">
+          <span class="drag-dots" aria-hidden="true">⋮⋮</span>
+          <h2>{{ editingUser() ? 'Modifier l\'utilisateur' : 'Nouvel utilisateur' }}</h2>
+        </div>
+        <button type="button" class="rs-modal-close" (click)="closeUserModal()" aria-label="Fermer">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <form [formGroup]="userForm" (ngSubmit)="onSaveUser()" class="rs-modal-body" novalidate>
+        <div class="modal-grid">
+          <div>
+            <label for="u-name" class="rs-label">Nom complet *</label>
+            <input id="u-name" type="text" formControlName="nomComplet" class="rs-input" placeholder="Ex : Marie Rasoa" />
+          </div>
+          <div>
+            <label for="u-email" class="rs-label">Adresse e-mail *</label>
+            <input id="u-email" type="email" formControlName="email" class="rs-input" placeholder="nom@raffiaconnection.com" />
+          </div>
+          <div>
+            <label for="u-role" class="rs-label">Rôle métier de base *</label>
+            <select id="u-role" formControlName="role" class="rs-select">
+              @for (r of roles; track r.value) {
+                <option [value]="r.value">{{ r.label }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label for="u-pw" class="rs-label">
+              {{ editingUser() ? 'Nouveau mot de passe (optionnel)' : 'Mot de passe * (6 car. min.)' }}
+            </label>
+            <div class="pw-wrap">
+              <input
+                id="u-pw"
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+                class="rs-input pw-wrap__input"
+                placeholder="••••••••"
+              />
+              <button type="button" class="pw-wrap__btn" (click)="togglePassword()">
+                <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        @if (editingUser()) {
+          <label class="toggle-active">
+            <input type="checkbox" formControlName="actif" />
+            <span>Compte actif (autorisé à se connecter)</span>
+          </label>
+        }
+
+        <div class="rs-modal-footer">
+          <button type="button" class="rs-btn-secondary" (click)="closeUserModal()">Annuler</button>
+          <button type="submit" class="rs-btn-primary" [disabled]="savingUser()">
+            <mat-icon aria-hidden="true">save</mat-icon>
+            <span>{{ savingUser() ? 'Enregistrement…' : (editingUser() ? 'Mettre à jour' : 'Créer le compte') }}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- POPUP DEPLAÇABLE : DROITS PERSONNALISES PAR UTILISATEUR -->
+@if (permsModalOpen() && targetingUser(); as tu) {
+  <div class="rs-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="rs-modal-card rs-modal-card--lg" appDraggableModal>
+      <div class="rs-modal-header" data-drag-handle title="Cliquer-glisser pour déplacer">
+        <div class="rs-modal-header__left">
+          <span class="drag-dots" aria-hidden="true">⋮⋮</span>
+          <h2>Droits de : {{ tu.nomComplet || tu.email }}</h2>
+        </div>
+        <button type="button" class="rs-modal-close" (click)="closeUserPermissionsModal()" aria-label="Fermer">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <div class="rs-modal-body">
+        <p class="perms-desc">
+          Cochez ou décochez les activités autorisées spécifiquement pour cet utilisateur (rôle de base : <strong>{{ getRoleLabel(tu.role) }}</strong>).
+        </p>
+
+        <div class="perms-grid">
+          @for (mod of permissionModules; track mod.id) {
+            <div class="perm-group rs-card-flat">
+              <div class="perm-group__title">
+                <mat-icon aria-hidden="true">{{ mod.icon }}</mat-icon>
+                <span>{{ mod.title }}</span>
+              </div>
+              <div class="perm-group__list">
+                @for (p of mod.permissions; track p.key) {
+                  <label class="perm-item">
+                    <input
+                      type="checkbox"
+                      [checked]="isUserPermChecked(p.key)"
+                      (change)="toggleUserPerm(p.key, $event)"
+                    />
+                    <div>
+                      <span class="perm-item__label">{{ p.label }}</span>
+                      <span class="perm-item__desc">{{ p.description }}</span>
+                    </div>
+                  </label>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="rs-modal-footer">
+          <button type="button" class="rs-btn-secondary" (click)="closeUserPermissionsModal()">Annuler</button>
+          <button type="button" class="rs-btn-primary" [disabled]="savingUserPerms()" (click)="onSaveUserPermissions()">
+            <mat-icon aria-hidden="true">save</mat-icon>
+            <span>{{ savingUserPerms() ? 'Enregistrement…' : 'Enregistrer les droits' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- POPUP DEPLAÇABLE : MODIFICATION DEMANDE -->
+@if (demandeModalOpen()) {
+  <div class="rs-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="rs-modal-card rs-modal-card--lg" appDraggableModal>
+      <div class="rs-modal-header" data-drag-handle title="Cliquer-glisser pour déplacer">
+        <div class="rs-modal-header__left">
+          <span class="drag-dots" aria-hidden="true">⋮⋮</span>
+          <h2>Modifier la demande</h2>
+        </div>
+        <button type="button" class="rs-modal-close" (click)="closeDemandeModal()" aria-label="Fermer">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <form [formGroup]="demandeForm" (ngSubmit)="onSaveDemande()" class="rs-modal-body" novalidate>
+        <div class="preview-strip">
+          <span><strong>Dossier :</strong> {{ previewDossierCode() }}</span>
+          <span><strong>Gabarits auto :</strong> {{ previewGabarits() }}</span>
+        </div>
+
+        <div class="modal-grid">
+          <div>
+            <label for="d-sylob" class="rs-label">Code Sylob *</label>
+            <input id="d-sylob" type="text" formControlName="codeSylob" class="rs-input" />
+          </div>
+          <div>
+            <label for="d-client" class="rs-label">Client *</label>
+            <input id="d-client" type="text" formControlName="client" class="rs-input" />
+          </div>
+          <div>
+            <label for="d-coll" class="rs-label">Collection *</label>
+            <input id="d-coll" type="text" formControlName="collection" class="rs-input" />
+          </div>
+          <div>
+            <label for="d-ref" class="rs-label">Référence *</label>
+            <input id="d-ref" type="text" formControlName="reference" class="rs-input" />
+          </div>
+          <div>
+            <label for="d-dem" class="rs-label">Demandeur *</label>
+            <input id="d-dem" type="text" formControlName="demandeur" class="rs-input" />
+          </div>
+          <div>
+            <label for="d-type" class="rs-label">Type de produit *</label>
+            <select id="d-type" formControlName="typeProduit" class="rs-select">
+              @for (t of typeProduitOptions; track t) {
+                <option [value]="t">{{ t }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label for="d-sup" class="rs-label">Support *</label>
+            <select id="d-sup" formControlName="support" class="rs-select">
+              @for (s of supportOptions; track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label for="d-qte" class="rs-label">Quantité *</label>
+            <input id="d-qte" type="number" min="1" formControlName="quantite" class="rs-input" />
+          </div>
+          <div>
+            <label for="d-statut" class="rs-label">Statut global *</label>
+            <input id="d-statut" type="text" formControlName="statutGlobal" class="rs-input" />
+          </div>
+        </div>
+
+        <div class="options-row">
+          <label><input type="checkbox" formControlName="optBroderie" /> Broderie</label>
+          <label><input type="checkbox" formControlName="optPlacementLogo" /> Placement logo</label>
+          <label><input type="checkbox" formControlName="optBontex" /> Bontex</label>
+        </div>
+
+        <div>
+          <label for="d-prec" class="rs-label">Précisions</label>
+          <textarea id="d-prec" rows="2" formControlName="precision" class="rs-textarea"></textarea>
+        </div>
+
+        <div class="rs-modal-footer">
+          <button type="button" class="rs-btn-secondary" (click)="closeDemandeModal()">Annuler</button>
+          <button type="submit" class="rs-btn-primary" [disabled]="savingDemande()">
+            <mat-icon aria-hidden="true">save</mat-icon>
+            <span>{{ savingDemande() ? 'Enregistrement…' : 'Enregistrer les modifications' }}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

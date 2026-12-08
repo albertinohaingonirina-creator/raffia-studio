@@ -1,0 +1,314 @@
+<section class="page-head">
+  <div>
+    <h1 class="page-head__title">Demandes Gabarits</h1>
+    <p class="page-head__subtitle">
+      Créez une nouvelle demande à partir du Code Sylob et suivez vos dossiers sans défilement horizontal.
+    </p>
+  </div>
+
+  <div class="page-head__actions">
+    <button type="button" class="rs-btn-primary" (click)="openCreateModal()">
+      <mat-icon aria-hidden="true">add</mat-icon>
+      <span>Nouvelle demande</span>
+    </button>
+    <button
+      type="button"
+      class="rs-btn-secondary"
+      [disabled]="loadingList()"
+      (click)="loadDemandes(true)"
+    >
+      <mat-icon aria-hidden="true">refresh</mat-icon>
+      <span>{{ loadingList() ? 'Actualisation…' : 'Actualiser' }}</span>
+    </button>
+  </div>
+</section>
+
+<!-- Onglets de filtrage -->
+<nav class="dem-tabs block-gap" role="tablist">
+  <button
+    type="button"
+    role="tab"
+    class="dem-tab"
+    [class.dem-tab--active]="activeTab() === 'ALL'"
+    (click)="setTab('ALL')"
+  >
+    <mat-icon aria-hidden="true">folder_open</mat-icon>
+    <span>Toutes ({{ demandes().length }})</span>
+  </button>
+
+  <button
+    type="button"
+    role="tab"
+    class="dem-tab"
+    [class.dem-tab--active]="activeTab() === 'ACTIVE'"
+    (click)="setTab('ACTIVE')"
+  >
+    <mat-icon aria-hidden="true">schedule</mat-icon>
+    <span>En cours ({{ activeCount() }})</span>
+  </button>
+
+  <button
+    type="button"
+    role="tab"
+    class="dem-tab"
+    [class.dem-tab--active]="activeTab() === 'CLOSED'"
+    (click)="setTab('CLOSED')"
+  >
+    <mat-icon aria-hidden="true">check_circle</mat-icon>
+    <span>Clôturées ({{ closedCount() }})</span>
+  </button>
+
+  <button
+    type="button"
+    role="tab"
+    class="dem-tab"
+    [class.dem-tab--active]="activeTab() === 'LOCKED'"
+    (click)="setTab('LOCKED')"
+  >
+    <mat-icon aria-hidden="true">lock</mat-icon>
+    <span>Verrouillées J+5 ({{ lockedCount() }})</span>
+  </button>
+</nav>
+
+<!-- Barre de recherche -->
+<section class="toolbar rs-card-flat block-gap">
+  <div class="search-box">
+    <label for="dem-search" class="sr-only">Filtrer les demandes</label>
+    <mat-icon class="search-box__icon" aria-hidden="true">search</mat-icon>
+    <input
+      id="dem-search"
+      type="search"
+      [formControl]="searchControl"
+      class="rs-input search-box__input"
+      placeholder="Filtrer par Sylob, dossier, client, référence ou demandeur…"
+    />
+  </div>
+  <span class="toolbar__count tabular-nums">{{ filteredDemandes().length }} dossier(s)</span>
+</section>
+
+<!-- Tableau 100 % responsive sans glissade horizontale -->
+<section class="responsive-card-table" aria-label="Tableau des demandes">
+  <table class="r-table">
+    <thead>
+      <tr>
+        <th style="width: 10%;">Sylob</th>
+        <th style="width: 26%;">Dossier &amp; Client</th>
+        <th style="width: 28%;">Type, Support &amp; Gabarits</th>
+        <th style="width: 7%;" class="text-right">Qté</th>
+        <th style="width: 16%;">Demandeur &amp; Date</th>
+        <th style="width: 13%;">Statut</th>
+      </tr>
+    </thead>
+    <tbody>
+      @if (loadingList() && demandes().length === 0) {
+        <tr>
+          <td colspan="6">
+            <div class="rs-skeleton" style="height: 24px; width: 100%;"></div>
+          </td>
+        </tr>
+      } @else if (filteredDemandes().length === 0) {
+        <tr>
+          <td colspan="6" class="empty-cell">
+            <mat-icon class="empty-icon" aria-hidden="true">inventory_2</mat-icon>
+            <p class="empty-title">Aucune demande dans cet onglet</p>
+          </td>
+        </tr>
+      } @else {
+        @for (d of filteredDemandes(); track d.idDemande || d.dossierCode) {
+          <tr
+            [class.row-cloture]="d.cloture"
+            [class.row-verrouille]="d.verrouille && !d.cloture"
+          >
+            <td data-label="Code Sylob">
+              <span class="sylob-pill tabular-nums">{{ d.codeSylob || '—' }}</span>
+            </td>
+            <td data-label="Dossier & Client" class="break-cell">
+              <div class="dossier-line">
+                <strong class="dossier-line__code">{{ d.dossierCode || d.idDemande }}</strong>
+                @if (d.verrouille) {
+                  <span class="lock-tag" title="Dossier verrouillé J+5">
+                    <mat-icon aria-hidden="true">lock</mat-icon>
+                    J+5
+                  </span>
+                }
+              </div>
+              <div class="sub-meta">
+                <strong>{{ d.client || '—' }}</strong> · {{ d.collection }} · {{ d.reference || '—' }}
+              </div>
+            </td>
+            <td data-label="Type & Gabarits" class="break-cell">
+              <div class="type-row">
+                <strong>{{ d.typeProduit || '—' }}</strong>
+                <span class="support-pill">{{ d.support || '—' }}</span>
+              </div>
+              <div class="gabarits-text">{{ d.gabaritsAuto }}</div>
+            </td>
+            <td data-label="Quantité" class="text-right tabular-nums">
+              <strong>{{ d.quantite }}</strong>
+            </td>
+            <td data-label="Demandeur & Date" class="break-cell">
+              <div>{{ d.demandeur || '—' }}</div>
+              <div class="sub-meta tabular-nums">{{ formatDate(d.dateDemande) }}</div>
+            </td>
+            <td data-label="Statut">
+              <app-status-badge [status]="d.cloture ? 'Clôturée' : d.statutGlobal" [compact]="true" />
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</section>
+
+<!-- POPUP DEPLAÇABLE : NOUVELLE DEMANDE -->
+@if (modalOpen()) {
+  <div class="rs-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="rs-modal-card" appDraggableModal>
+      <div class="rs-modal-header" data-drag-handle title="Cliquer-glisser pour déplacer">
+        <div class="rs-modal-header__left">
+          <span class="drag-dots" aria-hidden="true">⋮⋮</span>
+          <h2>Nouvelle demande de gabarit</h2>
+        </div>
+        <button type="button" class="rs-modal-close" (click)="closeCreateModal()" aria-label="Fermer">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="rs-modal-body" novalidate>
+        <div class="dossier-preview">
+          <span class="dossier-preview__label">Aperçu du code dossier</span>
+          <code class="dossier-preview__value">{{ dossierCodePreview() }}</code>
+        </div>
+
+        <div class="merch-row">
+          <div class="field">
+            <label for="dem-sylob" class="rs-label">Code Sylob *</label>
+            <div class="sylob-group">
+              <input
+                id="dem-sylob"
+                type="text"
+                formControlName="codeSylob"
+                class="rs-input"
+                placeholder="Ex : 00007696"
+              />
+              <button
+                type="button"
+                class="rs-btn-secondary"
+                [disabled]="lookingUpMerch()"
+                (click)="onLookupMerch()"
+              >
+                <mat-icon aria-hidden="true">search</mat-icon>
+                <span>{{ lookingUpMerch() ? 'Recherche…' : 'Rechercher Merch' }}</span>
+              </button>
+            </div>
+          </div>
+
+          @if (merchFeedback(); as fb) {
+            <div
+              class="merch-note"
+              [class.merch-note--found]="fb.type === 'found'"
+              [class.merch-note--missing]="fb.type === 'missing'"
+            >
+              <mat-icon aria-hidden="true">
+                {{ fb.type === 'found' ? 'check_circle' : 'info' }}
+              </mat-icon>
+              <span>{{ fb.text }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="modal-grid-2">
+          <div>
+            <label for="dem-client" class="rs-label">Client *</label>
+            <input id="dem-client" type="text" formControlName="client" class="rs-input" placeholder="Nom du client" />
+          </div>
+          <div>
+            <label for="dem-collection" class="rs-label">Collection *</label>
+            <input id="dem-collection" type="text" formControlName="collection" class="rs-input" placeholder="Ex : SS26" />
+          </div>
+          <div>
+            <label for="dem-ref" class="rs-label">Référence *</label>
+            <input id="dem-ref" type="text" formControlName="reference" class="rs-input" placeholder="Ex : CABAS-01" />
+          </div>
+          <div>
+            <label for="dem-demandeur" class="rs-label">Demandeur *</label>
+            <input id="dem-demandeur" type="text" formControlName="demandeur" class="rs-input" placeholder="Nom complet" />
+          </div>
+        </div>
+
+        <div class="modal-grid-3">
+          <div>
+            <label for="dem-type" class="rs-label">Type de produit *</label>
+            <select id="dem-type" formControlName="typeProduit" class="rs-select">
+              @for (tp of typeProduitOptions; track tp) {
+                <option [value]="tp">{{ tp }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label for="dem-support" class="rs-label">Support *</label>
+            <select id="dem-support" formControlName="support" class="rs-select">
+              @for (sup of supportOptions; track sup) {
+                <option [value]="sup">{{ sup }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label for="dem-qte" class="rs-label">Quantité *</label>
+            <input id="dem-qte" type="number" min="1" formControlName="quantite" class="rs-input tabular-nums" />
+          </div>
+        </div>
+
+        <div class="options-row">
+          <span class="options-row__label">Options :</span>
+          <label class="toggle-item" for="opt-broderie">
+            <input id="opt-broderie" type="checkbox" formControlName="optBroderie" />
+            <span>Broderie</span>
+          </label>
+          <label class="toggle-item" for="opt-logo">
+            <input id="opt-logo" type="checkbox" formControlName="optPlacementLogo" />
+            <span>Placement logo</span>
+          </label>
+          <label class="toggle-item" for="opt-bontex">
+            <input id="opt-bontex" type="checkbox" formControlName="optBontex" />
+            <span>Bontex</span>
+          </label>
+        </div>
+
+        <div>
+          <label for="dem-gabarits-auto" class="rs-label locked-label">
+            <mat-icon aria-hidden="true">lock</mat-icon>
+            <span>Gabarits automatiques (verrouillés)</span>
+          </label>
+          <input
+            id="dem-gabarits-auto"
+            type="text"
+            class="rs-input"
+            [value]="gabaritsAutoPreview()"
+            readonly
+            tabindex="-1"
+          />
+        </div>
+
+        <div>
+          <label for="dem-precision" class="rs-label">Précisions / Remarques BE</label>
+          <textarea
+            id="dem-precision"
+            rows="2"
+            formControlName="precision"
+            class="rs-textarea"
+            placeholder="Instructions particulières, dimensions spéciales, tolérances…"
+          ></textarea>
+        </div>
+
+        <div class="rs-modal-footer">
+          <button type="button" class="rs-btn-secondary" (click)="closeCreateModal()">Annuler</button>
+          <button type="submit" class="rs-btn-primary" [disabled]="submitting()">
+            <mat-icon aria-hidden="true">add</mat-icon>
+            <span>{{ submitting() ? 'Enregistrement…' : 'Créer la demande' }}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

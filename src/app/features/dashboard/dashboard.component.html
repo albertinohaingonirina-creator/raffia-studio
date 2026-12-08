@@ -1,0 +1,100 @@
+<section class="page-head">
+  <div>
+    <span class="page-head__eyebrow">Raffia Connection · Pilotage Atelier &amp; BE</span>
+    <h1 class="page-head__title">Tableau de bord</h1>
+    <p class="page-head__subtitle">
+      Cliquez sur n'importe quel indicateur pour accéder directement à ses dossiers détaillés
+      @if (formattedLastUpdated()) {
+        <span aria-hidden="true"> · </span>
+        <span class="tabular-nums">Synchronisé le {{ formattedLastUpdated() }}</span>
+      }
+    </p>
+  </div>
+
+  <button
+    type="button"
+    class="rs-btn-primary"
+    [disabled]="loading()"
+    (click)="loadData(true)"
+  >
+    <mat-icon aria-hidden="true">refresh</mat-icon>
+    <span>{{ loading() ? 'Synchronisation…' : 'Actualiser' }}</span>
+  </button>
+</section>
+
+@if (errorMessage()) {
+  <div class="rs-alert rs-alert-error block-gap" role="alert">
+    <mat-icon aria-hidden="true">error_outline</mat-icon>
+    <span>{{ errorMessage() }}</span>
+  </div>
+}
+
+<!-- SECTION 1 : FLUX DE PRODUCTION -->
+<section class="dash-section">
+  <div class="dash-section__head">
+    <h2 class="dash-section__title">Flux de Production Actif</h2>
+    <span class="dash-section__hint">Cliquez pour ouvrir l'atelier ou la liste filtrée</span>
+  </div>
+
+  <div class="grid-five">
+    @for (card of productionCards(); track card.slug) {
+      <button type="button" class="card-btn" (click)="onCardClick(card)">
+        <app-kpi-tile
+          [label]="card.label"
+          [value]="card.value"
+          [hint]="card.hint"
+          [icon]="card.icon"
+          [tileStyle]="card.style"
+          [totalRef]="totalDemandes()"
+        />
+      </button>
+    }
+  </div>
+</section>
+
+<!-- SECTION 2 : QUALITE & VIGILANCE -->
+<section class="dash-section split-sections">
+  <div>
+    <div class="dash-section__head">
+      <h2 class="dash-section__title">Contrôle Qualité &amp; Livraisons</h2>
+    </div>
+    <div class="grid-three">
+      @for (card of qualityCards(); track card.slug) {
+        <button type="button" class="card-btn" (click)="onCardClick(card)">
+          <app-kpi-tile
+            [label]="card.label"
+            [value]="card.value"
+            [hint]="card.hint"
+            [icon]="card.icon"
+            [tileStyle]="card.style"
+          />
+        </button>
+      }
+    </div>
+  </div>
+
+  <div>
+    <div class="dash-section__head">
+      <h2 class="dash-section__title">Radar de Vigilance</h2>
+    </div>
+    <div class="grid-three">
+      @for (card of vigilanceCards(); track card.slug) {
+        <button type="button" class="card-btn" (click)="onCardClick(card)">
+          <app-kpi-tile
+            [label]="card.label"
+            [value]="card.value"
+            [hint]="card.hint"
+            [icon]="card.icon"
+            [tileStyle]="card.style"
+            [pulse]="card.pulse ?? false"
+          />
+        </button>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 3 : ANALYTIQUE VISUELLE -->
+<section class="dash-section">
+  <app-workflow-chart [kpis]="kpis()" [demandes]="demandes()" />
+</section>

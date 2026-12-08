@@ -1,0 +1,29 @@
+raffia-flow/
+├── backend-apps-script/               <-- À copier dans ton projet Google Apps Script
+│   ├── Config.gs                      <-- Constantes, rôles, horaires ouvrés, URLs
+│   ├── Setup.gs                       <-- Script auto-créateur des onglets Sheets + dossiers Drive
+│   ├── AuthService.gs                 <-- Login, hash SHA-256, tokens de session, RBAC
+│   ├── BusinessRules.gs               <-- Code Sylob, gabarits auto, calcul heures/jours ouvrés
+│   ├── SheetRepository.gs             <-- CRUD Sheets sécurisé (LockService) + Lookup Merchandising
+│   ├── DriveService.gs                <-- Upload 2D/3D, sas 5 minutes, déplacement auto
+│   ├── Notifications.gs               <-- Alertes Email, Google Chat (Webhook), Rapport mensuel
+│   ├── Triggers.gs                    <-- Automatisations (sas 5 min, 48h/72h, J+5, mensuel)
+│   └── Code.gs                        <-- Routeur API REST (doGet / doPost) pour Angular
+│
+└── frontend-angular/                  <-- Application Web Angular (HTML / TS / SCSS séparés)
+    └── src/app/
+        ├── core/
+        │   ├── models/                <-- Interfaces TypeScript strictes
+        │   ├── services/              <-- ApiService, AuthService, NotificationService
+        │   └── guards/                <-- AuthGuard, RoleGuard
+        ├── shared/
+        │   └── components/            <-- Sidebar, Header, StatusBadge, FileUploadModal
+        └── features/
+            ├── login/                 <-- Charte Raffia Connection (identique Raphia Tracey)
+            ├── dashboard/             <-- Tableau de bord KPIs temps réel
+            ├── demandes/              <-- Création Code Sylob + Gabarits auto verrouillés
+            ├── conception/            <-- Complexité, délai auto, upload + retrait 5 min
+            ├── decoupe/               <-- Téléchargement validé, suivi étapes
+            ├── moules/                <-- Conception 3D, CNC, contrôle, validation BE
+            ├── surface-bontex/        <-- Référentiel Surface Logo Bontex (m² / épaisseur)
+            └── admin/                 <-- Gestion utilisateurs, déverrouillage J+5, logs

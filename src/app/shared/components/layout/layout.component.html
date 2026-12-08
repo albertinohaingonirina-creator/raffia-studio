@@ -1,0 +1,229 @@
+@if (loader.isLoading()) {
+  <div class="rs-global-progress" role="progressbar" aria-label="Chargement en cours">
+    <div class="rs-global-progress__bar"></div>
+  </div>
+}
+
+<div class="rs-shell">
+  <header class="rs-mobile-header">
+    <button
+      type="button"
+      class="rs-mobile-header__btn"
+      (click)="toggleMobileMenu()"
+      [attr.aria-expanded]="mobileMenuOpen()"
+      aria-label="Menu"
+    >
+      <mat-icon>{{ mobileMenuOpen() ? 'close' : 'menu' }}</mat-icon>
+    </button>
+    <span class="rs-mobile-header__brand">Raffia Studio</span>
+    <button
+      type="button"
+      class="rs-mobile-header__btn"
+      (click)="toggleNotifPanel()"
+      aria-label="Notifications"
+    >
+      <mat-icon>notifications</mat-icon>
+      @if (notifSvc.unreadCount() > 0) {
+        <span class="rs-bell-dot">{{ notifSvc.unreadCount() }}</span>
+      }
+    </button>
+  </header>
+
+  @if (mobileMenuOpen()) {
+    <button
+      type="button"
+      class="rs-backdrop"
+      aria-label="Fermer le menu"
+      (click)="closeMobileMenu()"
+    ></button>
+  }
+
+  @if (notifPanelOpen()) {
+    <button
+      type="button"
+      class="rs-notif-backdrop"
+      aria-label="Fermer les notifications"
+      (click)="closeNotifPanel()"
+    ></button>
+  }
+
+  <div
+    class="rs-sidebar-wrap"
+    [class.rs-sidebar-wrap--open]="mobileMenuOpen()"
+    [class.rs-sidebar-wrap--collapsed]="sidebarCollapsed()"
+  >
+    <button
+      type="button"
+      class="rs-edge-toggle"
+      (click)="toggleCollapse()"
+      [title]="sidebarCollapsed() ? 'Déplier le menu' : 'Réduire le menu'"
+      [attr.aria-label]="sidebarCollapsed() ? 'Déplier le menu' : 'Réduire le menu'"
+    >
+      <mat-icon>{{ sidebarCollapsed() ? 'chevron_right' : 'chevron_left' }}</mat-icon>
+    </button>
+
+    <aside class="rs-sidebar" aria-label="Navigation principale">
+      <div class="rs-sidebar__top">
+        <a routerLink="/dashboard" class="rs-brand" (click)="closeMobileMenu()">
+          <span class="rs-brand__mark">RS</span>
+          @if (!sidebarCollapsed()) {
+            <span class="rs-brand__text">
+              <strong class="rs-brand__name">Raffia Studio</strong>
+              <span class="rs-brand__sub">RAFFIA CONNECTION</span>
+            </span>
+          }
+        </a>
+
+        <nav class="rs-nav">
+          @for (item of visibleNavItems(); track item.route) {
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="rs-nav__link--active"
+              class="rs-nav__link"
+              [title]="sidebarCollapsed() ? item.label : ''"
+              (click)="closeMobileMenu()"
+            >
+              <mat-icon class="rs-nav__icon" aria-hidden="true">{{ item.icon }}</mat-icon>
+              @if (!sidebarCollapsed()) {
+                <span class="rs-nav__text">{{ item.label }}</span>
+              }
+            </a>
+          }
+        </nav>
+      </div>
+
+      <div class="rs-sidebar__footer">
+        <a
+          routerLink="/mon-compte"
+          class="rs-user-box"
+          [title]="(auth.user()?.nomComplet || auth.user()?.email || '') + ' — Mon compte'"
+          (click)="closeMobileMenu()"
+        >
+          @if (auth.user()?.avatarUrl) {
+            <img [src]="auth.user()!.avatarUrl" alt="Avatar" class="rs-user-box__img" />
+          } @else {
+            <div class="rs-user-box__avatar" aria-hidden="true">{{ userInitials() }}</div>
+          }
+          @if (!sidebarCollapsed()) {
+            <div class="rs-user-box__meta">
+              <p class="rs-user-box__name">{{ auth.user()?.nomComplet || auth.user()?.email }}</p>
+              <p class="rs-user-box__role">{{ auth.userRoleLabel() }}</p>
+            </div>
+          }
+        </a>
+
+        <button
+          type="button"
+          class="rs-logout-btn"
+          [disabled]="loggingOut()"
+          [title]="sidebarCollapsed() ? 'Se déconnecter' : ''"
+          (click)="onLogout()"
+        >
+          <mat-icon aria-hidden="true">logout</mat-icon>
+          @if (!sidebarCollapsed()) {
+            <span>{{ loggingOut() ? 'Déconnexion…' : 'Se déconnecter' }}</span>
+          }
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <main class="rs-main">
+    <header class="rs-topbar">
+      <div class="rs-topbar__left">
+        <span class="rs-crumb-root">Raffia Studio</span>
+        <mat-icon class="rs-crumb-sep" aria-hidden="true">chevron_right</mat-icon>
+        <span class="rs-crumb-current">{{ currentSectionTitle() }}</span>
+        @if (loader.isLoading()) {
+          <span class="rs-topbar__sync">
+            <span class="rs-spinner" aria-hidden="true"></span>
+            Synchronisation
+          </span>
+        }
+      </div>
+
+      <div class="rs-topbar__right">
+        <div class="rs-notif-wrap">
+          <button
+            type="button"
+            class="rs-bell-btn"
+            (click)="toggleNotifPanel()"
+            title="Notifications"
+            aria-label="Notifications"
+          >
+            <mat-icon>notifications</mat-icon>
+            @if (notifSvc.unreadCount() > 0) {
+              <span class="rs-bell-badge tabular-nums">{{ notifSvc.unreadCount() }}</span>
+            }
+          </button>
+
+          @if (notifPanelOpen()) {
+            <div class="rs-notif-dropdown">
+              <div class="rs-notif-dropdown__head">
+                <strong>Notifications ({{ notifSvc.unreadCount() }})</strong>
+                @if (notifSvc.unreadCount() > 0) {
+                  <button
+                    type="button"
+                    class="rs-notif-readall"
+                    (click)="notifSvc.markAllAsRead()"
+                  >
+                    Tout marquer lu
+                  </button>
+                }
+              </div>
+
+              <div class="rs-notif-list">
+                @if (notifSvc.notifications().length === 0) {
+                  <div class="rs-notif-empty">Aucune notification pour le moment.</div>
+                } @else {
+                  @for (n of notifSvc.notifications(); track n.id) {
+                    <button
+                      type="button"
+                      class="rs-notif-item"
+                      [class.rs-notif-item--unread]="!n.read"
+                      (click)="notifSvc.markAsRead(n.id)"
+                    >
+                      <mat-icon
+                        class="rs-notif-item__icon"
+                        [class]="'rs-notif-item__icon--' + n.type"
+                      >
+                        {{ notifIcon(n.type) }}
+                      </mat-icon>
+                      <div class="rs-notif-item__body">
+                        <div class="rs-notif-item__title">{{ n.title }}</div>
+                        <div class="rs-notif-item__msg">{{ n.message }}</div>
+                        <div class="rs-notif-item__time tabular-nums">{{ formatDate(n.timestamp) }}</div>
+                      </div>
+                      @if (!n.read) {
+                        <span class="rs-unread-dot" aria-hidden="true"></span>
+                      }
+                    </button>
+                  }
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <a routerLink="/mon-compte" class="rs-topbar__profile" title="Mon compte">
+          @if (auth.user()?.avatarUrl) {
+            <img [src]="auth.user()!.avatarUrl" alt="Avatar" class="rs-topbar__avatar-img" />
+          } @else {
+            <span class="rs-topbar__avatar-init">{{ userInitials() }}</span>
+          }
+          <span class="rs-topbar__uinfo">
+            <span class="rs-topbar__uname">{{ auth.user()?.nomComplet }}</span>
+            <span class="rs-topbar__urole">{{ auth.userRoleLabel() }}</span>
+          </span>
+        </a>
+      </div>
+    </header>
+
+    <div class="rs-main__inner">
+      <router-outlet />
+    </div>
+  </main>
+</div>
+
+<app-toast-container />
+<app-confirm-dialog />

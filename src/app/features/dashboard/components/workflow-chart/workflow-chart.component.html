@@ -1,0 +1,72 @@
+<div class="analytics-grid">
+  <section class="rs-card analytics-card">
+    <div class="analytics-card__head">
+      <div>
+        <h3 class="analytics-card__title">Santé globale de l'atelier</h3>
+        <p class="analytics-card__sub">Avancement cumulé des dossiers enregistrés</p>
+      </div>
+      <span class="rate-badge tabular-nums">{{ closureRate }}% clôturés</span>
+    </div>
+
+    <div class="progress-stack" aria-label="Répartition des dossiers">
+      <div
+        class="progress-stack__closed"
+        [style.width.%]="closureRate"
+        title="Clôturées"
+      ></div>
+    </div>
+
+    <div class="stat-pills">
+      <div class="stat-pill">
+        <span class="stat-pill__label">Total dossiers</span>
+        <strong class="stat-pill__val tabular-nums">{{ totalDemandes }}</strong>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-pill__label">Clôturées</span>
+        <strong class="stat-pill__val tabular-nums">{{ closedCount }}</strong>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-pill__label">En cours atelier</span>
+        <strong class="stat-pill__val tabular-nums">{{ totalDemandes - closedCount }}</strong>
+      </div>
+    </div>
+
+    <div class="support-wrap">
+      <span class="mini-title">Répartition par support</span>
+      <div class="support-chips">
+        @for (s of supportStats; track s.label) {
+          <span class="support-chip">
+            {{ s.label }} <strong class="tabular-nums">{{ s.count }}</strong>
+          </span>
+        } @empty {
+          <span class="muted">Aucune donnée support</span>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="rs-card analytics-card">
+    <div class="analytics-card__head">
+      <div>
+        <h3 class="analytics-card__title">Top Clients actifs</h3>
+        <p class="analytics-card__sub">Volume de demandes par maison / client</p>
+      </div>
+    </div>
+
+    <div class="client-bars">
+      @for (c of topClients; track c.client) {
+        <div class="client-bar">
+          <div class="client-bar__meta">
+            <span class="client-bar__name">{{ c.client }}</span>
+            <span class="client-bar__count tabular-nums">{{ c.count }} dossier(s)</span>
+          </div>
+          <div class="client-bar__track">
+            <div class="client-bar__fill" [style.width.%]="c.percent"></div>
+          </div>
+        </div>
+      } @empty {
+        <p class="muted">Aucun client enregistré pour le moment.</p>
+      }
+    </div>
+  </section>
+</div>

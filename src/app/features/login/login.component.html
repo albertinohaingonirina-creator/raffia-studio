@@ -1,0 +1,118 @@
+<div class="login-page">
+  <div class="login-card">
+    <!-- Panneau gauche brun cacao -->
+    <section class="login-brand" aria-label="Présentation Raffia Studio">
+      <div class="login-brand__inner">
+        <div class="login-logo-box">
+          <span class="login-logo-box__title">RAFFIA</span>
+          <div class="login-logo-box__divider">
+            <span class="login-logo-box__rule" aria-hidden="true"></span>
+            <span class="login-logo-box__studio">STUDIO</span>
+            <span class="login-logo-box__rule" aria-hidden="true"></span>
+          </div>
+          <span class="login-logo-box__by">PAR RAFFIA CONNECTION</span>
+        </div>
+
+        <p class="login-brand__tagline">
+          L'atelier numérique du Bureau d'Études : orchestrez vos demandes de
+          gabarits, conceptions 2D, découpes et moules 3D avec précision.
+        </p>
+
+        <div class="login-brand__tag">
+          Bureau d'Études · Découpe · Moules 3D
+        </div>
+      </div>
+
+      <p class="login-brand__footer">
+        Raffia Connection · Savoir-faire artisanal &amp; ingénierie produit
+      </p>
+    </section>
+
+    <!-- Flèche circulaire centrale chevauchant les 2 colonnes -->
+    <div class="login-bridge" aria-hidden="true">
+      <mat-icon>arrow_forward</mat-icon>
+    </div>
+
+    <!-- Panneau droit formulaire -->
+    <section class="login-form-panel" aria-label="Formulaire de connexion">
+      <div class="login-form-panel__inner">
+        <h1 class="login-form-panel__title">Bienvenue sur Raffia Studio !</h1>
+        <p class="login-form-panel__subtitle">
+          Connectez-vous avec votre compte professionnel pour accéder à votre
+          espace métier.
+        </p>
+
+        @if (errorMessage()) {
+          <div class="rs-alert rs-alert-error login-alert" role="alert">
+            <mat-icon aria-hidden="true">error_outline</mat-icon>
+            <span>{{ errorMessage() }}</span>
+          </div>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="login-form" novalidate>
+          <div class="login-field">
+            <label for="login-email" class="rs-label">Adresse e-mail</label>
+            <div class="login-input-wrap">
+              <mat-icon class="login-input-wrap__icon" aria-hidden="true">mail_outline</mat-icon>
+              <input
+                id="login-email"
+                type="email"
+                formControlName="email"
+                class="rs-input login-input-wrap__control"
+                placeholder="prenom.nom@raffiaconnection.com"
+                autocomplete="email"
+              />
+            </div>
+            @if (form.controls.email.touched && form.controls.email.invalid) {
+              <p class="login-field__error">Adresse e-mail professionnelle requise.</p>
+            }
+          </div>
+
+          <div class="login-field">
+            <label for="login-password" class="rs-label">Mot de passe</label>
+            <div class="login-input-wrap">
+              <mat-icon class="login-input-wrap__icon" aria-hidden="true">lock_outline</mat-icon>
+              <input
+                id="login-password"
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+                class="rs-input login-input-wrap__control login-input-wrap__control--pw"
+                placeholder="••••••••"
+                autocomplete="current-password"
+              />
+              <button
+                type="button"
+                class="login-pw-toggle"
+                (click)="togglePasswordVisibility()"
+                [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+              >
+                <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+            </div>
+            @if (form.controls.password.touched && form.controls.password.invalid) {
+              <p class="login-field__error">Mot de passe requis.</p>
+            }
+          </div>
+
+          <button
+            type="submit"
+            class="rs-btn-primary login-submit"
+            [disabled]="loading()"
+          >
+            @if (loading()) {
+              <span class="rs-spinner" aria-hidden="true"></span>
+              <span>Connexion en cours…</span>
+            } @else {
+              <span>→ Se connecter</span>
+            }
+          </button>
+        </form>
+
+        <p class="login-help">
+          Accès réservé aux équipes autorisées. En cas d'oubli de mot de passe,
+          contactez le Responsable du Bureau d'Études.
+        </p>
+      </div>
+    </section>
+  </div>
+</div>

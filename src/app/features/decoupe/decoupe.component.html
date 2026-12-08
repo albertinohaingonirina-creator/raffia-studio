@@ -1,0 +1,156 @@
+<section class="page-head">
+  <div>
+    <h1 class="page-head__title">Découpe</h1>
+    <p class="page-head__subtitle">
+      Téléchargement prioritaire des fichiers validés pour découpe et suivi des étapes atelier (J+1).
+    </p>
+  </div>
+
+  <button
+    type="button"
+    class="rs-btn-secondary"
+    [disabled]="loading()"
+    (click)="loadData(true)"
+  >
+    <mat-icon aria-hidden="true">refresh</mat-icon>
+    <span>{{ loading() ? 'Actualisation…' : 'Actualiser' }}</span>
+  </button>
+</section>
+
+<nav class="page-tabs block-gap" role="tablist">
+  <button
+    type="button"
+    role="tab"
+    class="page-tab"
+    [class.page-tab--active]="filterMode() === 'READY'"
+    (click)="setFilterMode('READY')"
+  >
+    <mat-icon aria-hidden="true">check_circle</mat-icon>
+    <span>Validés pour découpe ({{ readyCount() }})</span>
+  </button>
+
+  <button
+    type="button"
+    role="tab"
+    class="page-tab"
+    [class.page-tab--active]="filterMode() === 'ALL'"
+    (click)="setFilterMode('ALL')"
+  >
+    <mat-icon aria-hidden="true">folder_open</mat-icon>
+    <span>Tous les dossiers ({{ decoupes().length }})</span>
+  </button>
+</nav>
+
+<section class="toolbar rs-card-flat block-gap">
+  <div class="search-box">
+    <mat-icon class="search-box__icon" aria-hidden="true">search</mat-icon>
+    <input
+      type="search"
+      [formControl]="searchControl"
+      class="rs-input search-box__input"
+      placeholder="Code Sylob, dossier, client, support…"
+    />
+  </div>
+  <span class="toolbar__count tabular-nums">{{ filteredDecoupes().length }} dossier(s)</span>
+</section>
+
+<section class="responsive-card-table" aria-label="Tableau Découpe">
+  <table class="r-table">
+    <thead>
+      <tr>
+        <th style="width: 24%;">Dossier &amp; Client</th>
+        <th style="width: 13%;">Fichier 2D</th>
+        <th style="width: 15%;">Gabarit en charge</th>
+        <th style="width: 25%;">Étapes atelier</th>
+        <th style="width: 12%;">Échéances J+1</th>
+        <th style="width: 11%;">Statut</th>
+      </tr>
+    </thead>
+    <tbody>
+      @if (loading() && decoupes().length === 0) {
+        <tr>
+          <td colspan="6">
+            <div class="rs-skeleton" style="height: 24px; width: 100%;"></div>
+          </td>
+        </tr>
+      } @else if (filteredDecoupes().length === 0) {
+        <tr>
+          <td colspan="6" class="empty-cell">Aucun dossier dans cet onglet.</td>
+        </tr>
+      } @else {
+        @for (d of filteredDecoupes(); track d.idDemande) {
+          <tr [class.row-cloture]="d.cloture">
+            <td data-label="Dossier & Client" class="break-cell">
+              <div class="dossier-head">
+                <span class="sylob-pill tabular-nums">{{ d.codeSylob || '—' }}</span>
+                <span class="support-pill">{{ d.support || '—' }}</span>
+              </div>
+              <div class="dossier-code"><strong>{{ d.dossierCode || d.idDemande }}</strong></div>
+              <div class="sub-meta">{{ d.client || '—' }} · {{ d.reference || '—' }}</div>
+            </td>
+
+            <td data-label="Fichier 2D">
+              @if (isDownloadable(d) && d.fichierUrl) {
+                <a [href]="d.fichierUrl" target="_blank" rel="noopener" class="rs-btn-primary btn-sm">
+                  <mat-icon aria-hidden="true">download</mat-icon>
+                  <span>Télécharger</span>
+                </a>
+              } @else {
+                <span class="wait-tag">En attente 2D</span>
+              }
+            </td>
+
+            <td data-label="Gabarit en charge">
+              <select
+                class="rs-select select-sm"
+                [value]="d.gabaritEnCharge"
+                [disabled]="savingId() === d.idDemande"
+                (change)="onGabaritChange(d, $event)"
+              >
+                <option value="">Sélectionner…</option>
+                @for (opt of gabaritOptions; track opt) {
+                  <option [value]="opt">{{ opt }}</option>
+                }
+              </select>
+            </td>
+
+            <td data-label="Étapes atelier">
+              <div class="checks-grid">
+                <label class="check-chip" [class.check-chip--done]="d.cartonFait">
+                  <input type="checkbox" [checked]="d.cartonFait" [disabled]="savingId() === d.idDemande" (change)="onToggleCheck(d, 'cartonFait', $event)" />
+                  <span>Carton</span>
+                </label>
+                <label class="check-chip" [class.check-chip--done]="d.repassageFait">
+                  <input type="checkbox" [checked]="d.repassageFait" [disabled]="savingId() === d.idDemande" (change)="onToggleCheck(d, 'repassageFait', $event)" />
+                  <span>Repassage</span>
+                </label>
+                <label class="check-chip" [class.check-chip--done]="d.priplaqueFait">
+                  <input type="checkbox" [checked]="d.priplaqueFait" [disabled]="savingId() === d.idDemande" (change)="onToggleCheck(d, 'priplaqueFait', $event)" />
+                  <span>Priplaque</span>
+                </label>
+                <label class="check-chip" [class.check-chip--done]="d.controleFait">
+                  <input type="checkbox" [checked]="d.controleFait" [disabled]="savingId() === d.idDemande" (change)="onToggleCheck(d, 'controleFait', $event)" />
+                  <span>Contrôle</span>
+                </label>
+                <label class="check-chip" [class.check-chip--done]="d.broderieFait">
+                  <input type="checkbox" [checked]="d.broderieFait" [disabled]="savingId() === d.idDemande" (change)="onToggleCheck(d, 'broderieFait', $event)" />
+                  <span>Broderie</span>
+                </label>
+              </div>
+            </td>
+
+            <td data-label="Échéances J+1" class="tabular-nums dates-col">
+              <div>C : {{ formatDateOnly(d.dateLimiteCarton) }}</div>
+              <div>R : {{ formatDateOnly(d.dateLimiteRepassage) }}</div>
+              <div>P : {{ formatDateOnly(d.dateLimitePriplaque) }}</div>
+            </td>
+
+            <td data-label="Statut">
+              <app-status-badge [status]="d.statutDecoupe" [compact]="true" />
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</section>

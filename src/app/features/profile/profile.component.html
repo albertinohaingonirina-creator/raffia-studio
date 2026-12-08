@@ -1,0 +1,122 @@
+<section class="page-head">
+  <div>
+    <h1 class="page-head__title">Mon compte</h1>
+    <p class="page-head__subtitle">
+      Personnalisez votre photo de profil, vos informations et votre mot de passe.
+    </p>
+  </div>
+</section>
+
+<div class="profile-grid">
+  <section class="rs-card profile-card">
+    <h2 class="card-title">Informations &amp; Photo de profil</h2>
+
+    <div class="avatar-row">
+      @if (avatarPreview()) {
+        <img [src]="avatarPreview()" alt="Photo de profil" class="avatar-img" />
+      } @else {
+        <div class="avatar-placeholder">{{ initials() }}</div>
+      }
+
+      <div class="avatar-actions">
+        <label class="rs-btn-secondary upload-label">
+          <mat-icon aria-hidden="true">photo_camera</mat-icon>
+          <span>Choisir une photo</span>
+          <input type="file" accept="image/*" hidden (change)="onAvatarSelected($event)" />
+        </label>
+
+        @if (avatarPreview()) {
+          <button type="button" class="rs-btn-danger" (click)="removeAvatar()">
+            <mat-icon aria-hidden="true">delete</mat-icon>
+            <span>Retirer</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <form [formGroup]="profileForm" (ngSubmit)="onSaveProfile()" class="form-stack">
+      <div>
+        <label for="prof-name" class="rs-label">Nom complet *</label>
+        <input id="prof-name" type="text" formControlName="nomComplet" class="rs-input" />
+      </div>
+
+      <div>
+        <label for="prof-email" class="rs-label">Adresse e-mail</label>
+        <input id="prof-email" type="text" [value]="auth.user()?.email || ''" class="rs-input" readonly />
+      </div>
+
+      <div>
+        <label for="prof-role" class="rs-label">Rôle attribué</label>
+        <input id="prof-role" type="text" [value]="auth.userRoleLabel()" class="rs-input" readonly />
+      </div>
+
+      <button type="submit" class="rs-btn-primary" [disabled]="savingProfile()">
+        @if (savingProfile()) {
+          <span class="rs-spinner" aria-hidden="true"></span>
+          <span>Enregistrement…</span>
+        } @else {
+          <mat-icon aria-hidden="true">save</mat-icon>
+          <span>Enregistrer le profil</span>
+        }
+      </button>
+    </form>
+  </section>
+
+  <section class="rs-card profile-card">
+    <h2 class="card-title">Sécurité &amp; Mot de passe</h2>
+
+    <form [formGroup]="passwordForm" (ngSubmit)="onChangePassword()" class="form-stack">
+      <div>
+        <label for="pw-cur" class="rs-label">Mot de passe actuel *</label>
+        <input
+          id="pw-cur"
+          [type]="showPasswords() ? 'text' : 'password'"
+          formControlName="currentPassword"
+          class="rs-input"
+          placeholder="••••••••"
+        />
+      </div>
+
+      <div>
+        <label for="pw-new" class="rs-label">Nouveau mot de passe * (6 car. min.)</label>
+        <input
+          id="pw-new"
+          [type]="showPasswords() ? 'text' : 'password'"
+          formControlName="newPassword"
+          class="rs-input"
+          placeholder="••••••••"
+        />
+      </div>
+
+      <div>
+        <label for="pw-conf" class="rs-label">Confirmer le nouveau mot de passe *</label>
+        <input
+          id="pw-conf"
+          [type]="showPasswords() ? 'text' : 'password'"
+          formControlName="confirmPassword"
+          class="rs-input"
+          placeholder="••••••••"
+        />
+      </div>
+
+      <label class="show-pw-check">
+        <input
+          type="checkbox"
+          [checked]="showPasswords()"
+          (change)="showPasswords.set(!showPasswords())"
+        />
+        <span>Afficher les mots de passe</span>
+      </label>
+
+      <button type="submit" class="rs-btn-primary" [disabled]="savingPassword()">
+        @if (savingPassword()) {
+          <span class="rs-spinner" aria-hidden="true"></span>
+          <span>Mise à jour…</span>
+        } @else {
+          <mat-icon aria-hidden="true">lock_reset</mat-icon>
+          <span>Changer le mot de passe</span>
+        }
+      </button>
+    </form>
+  </section>
+</div>

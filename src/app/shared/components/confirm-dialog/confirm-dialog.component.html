@@ -1,0 +1,53 @@
+@if (dialog.state().open) {
+  <div
+    class="rs-modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rs-confirm-title"
+  >
+    <div class="rs-modal-card" appDraggableModal>
+      <div class="rs-modal-head" data-drag-handle title="Cliquer-glisser pour déplacer">
+        <div
+          class="rs-modal-icon"
+          [class]="'rs-modal-icon rs-modal-icon--' + dialog.state().variant"
+          aria-hidden="true"
+        >
+          <mat-icon>
+            {{ dialog.state().variant === 'danger' ? 'warning_amber' : 'help_outline' }}
+          </mat-icon>
+        </div>
+
+        <div class="rs-modal-text">
+          <h2 id="rs-confirm-title" class="rs-modal-title">{{ dialog.state().title }}</h2>
+          <p class="rs-modal-message">{{ dialog.state().message }}</p>
+        </div>
+
+        <button
+          type="button"
+          class="rs-modal-x"
+          aria-label="Fermer"
+          (click)="dialog.resolve(false)"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <div class="rs-modal-actions">
+        <button
+          type="button"
+          class="rs-btn-secondary"
+          (click)="dialog.resolve(false)"
+        >
+          {{ dialog.state().cancelLabel }}
+        </button>
+        <button
+          type="button"
+          [class]="dialog.state().variant === 'danger' ? 'rs-btn-danger-solid' : 'rs-btn-primary'"
+          (click)="dialog.resolve(true)"
+        >
+          {{ dialog.state().confirmLabel }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,65 @@
+:host {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.rs-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.22rem 0.58rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  border: 1px solid transparent;
+
+  &--compact {
+    padding: 0.14rem 0.44rem;
+    font-size: 0.71rem;
+  }
+
+  &__icon {
+    font-size: 13px !important;
+    width: 13px !important;
+    height: 13px !important;
+    line-height: 13px !important;
+  }
+
+  &--success {
+    background-color: #ECFDF3;
+    color: #067647;
+    border-color: #ABEFC6;
+  }
+
+  &--warning {
+    background-color: #FFFAEB;
+    color: #B54708;
+    border-color: #FEDF89;
+  }
+
+  &--danger {
+    background-color: #FEF3F2;
+    color: #B42318;
+    border-color: #FECDCA;
+  }
+
+  &--info {
+    background-color: #EFF6FF;
+    color: #1D4ED8;
+    border-color: #BFDBFE;
+  }
+
+  &--terracotta {
+    background-color: #F7EAE3;
+    color: #824226;
+    border-color: #E7C8B8;
+  }
+
+  &--neutral {
+    background-color: #F3EEE9;
+    color: #5C4B42;
+    border-color: #DDD2C7;
+  }
+}

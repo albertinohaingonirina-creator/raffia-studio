@@ -1,0 +1,162 @@
+<section class="page-head">
+  <div>
+    <h1 class="page-head__title">Surface Bontex</h1>
+    <p class="page-head__subtitle">
+      Référentiel des surfaces logo &amp; renforts Bontex (m²) pour le calcul de consommation matière (conso BE).
+    </p>
+  </div>
+
+  <div class="page-head__actions">
+    <button type="button" class="rs-btn-primary" (click)="openCreateModal()">
+      <mat-icon aria-hidden="true">add</mat-icon>
+      <span>Nouvelle référence</span>
+    </button>
+    <button
+      type="button"
+      class="rs-btn-secondary"
+      [disabled]="loading()"
+      (click)="loadData()"
+    >
+      <mat-icon aria-hidden="true">refresh</mat-icon>
+      <span>{{ loading() ? 'Actualisation…' : 'Actualiser' }}</span>
+    </button>
+  </div>
+</section>
+
+<section class="toolbar rs-card-flat block-gap">
+  <div class="search-box">
+    <label for="bx-search" class="sr-only">Filtrer les surfaces Bontex</label>
+    <mat-icon class="search-box__icon" aria-hidden="true">search</mat-icon>
+    <input
+      id="bx-search"
+      type="search"
+      [formControl]="searchControl"
+      class="rs-input search-box__input"
+      placeholder="Filtrer par client ou référence…"
+    />
+  </div>
+
+  <div class="thickness-box">
+    <select [formControl]="thicknessControl" class="rs-select" aria-label="Filtrer par épaisseur">
+      <option value="ALL">Toutes épaisseurs</option>
+      @for (th of availableThicknesses(); track th) {
+        <option [value]="th">{{ formatNumber(th, 1) }} mm</option>
+      }
+    </select>
+  </div>
+
+  <div class="summary-meta tabular-nums">
+    <span>{{ filteredItems().length }} référence(s)</span>
+    <span aria-hidden="true">·</span>
+    <span>Cumul unitaire : <strong>{{ formatNumber(totalSurfaceM2(), 6) }} m²</strong></span>
+  </div>
+</section>
+
+<section class="rs-table-wrapper" aria-label="Tableau des surfaces Bontex">
+  <table class="rs-table">
+    <thead>
+      <tr>
+        <th>Client</th>
+        <th>Référence</th>
+        <th class="text-right">Surface unitaire (m²)</th>
+        <th class="text-right">Épaisseur (mm)</th>
+        <th>Date d'ajout</th>
+        <th class="text-right">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @if (loading() && items().length === 0) {
+        <tr>
+          <td colspan="6">
+            <div class="rs-skeleton" style="height: 24px; width: 100%;"></div>
+          </td>
+        </tr>
+      } @else if (filteredItems().length === 0) {
+        <tr>
+          <td colspan="6" class="empty-cell">
+            Aucune surface Bontex enregistrée pour ce filtre.
+          </td>
+        </tr>
+      } @else {
+        @for (item of filteredItems(); track (item.id || item.client + '_' + item.reference + '_' + $index)) {
+          <tr>
+            <td><strong>{{ item.client || '—' }}</strong></td>
+            <td class="mono">{{ item.reference || '—' }}</td>
+            <td class="text-right tabular-nums">{{ formatNumber(item.surfaceM2, 6) }} m²</td>
+            <td class="text-right tabular-nums">
+              <span class="ep-pill">{{ formatNumber(item.epaisseurMm, 1) }} mm</span>
+            </td>
+            <td class="tabular-nums muted">{{ formatDate(item.dateAjout) }}</td>
+            <td class="text-right">
+              <div class="row-actions">
+                <button
+                  type="button"
+                  class="rs-btn-secondary btn-sm"
+                  (click)="openEditModal(item)"
+                >
+                  <mat-icon aria-hidden="true">edit</mat-icon>
+                  <span>Modifier</span>
+                </button>
+                <button
+                  type="button"
+                  class="rs-btn-danger btn-sm"
+                  [disabled]="deletingId() === item.id"
+                  (click)="onDelete(item)"
+                >
+                  <mat-icon aria-hidden="true">delete</mat-icon>
+                  <span>Supprimer</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</section>
+
+<!-- POPUP DEPLAÇABLE : AJOUT / EDITION SURFACE BONTEX -->
+@if (modalOpen()) {
+  <div class="rs-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="rs-modal-card" appDraggableModal>
+      <div class="rs-modal-header" data-drag-handle title="Cliquer-glisser pour déplacer">
+        <div class="rs-modal-header__left">
+          <span class="drag-dots" aria-hidden="true">⋮⋮</span>
+          <h2>{{ editingItem() ? 'Modifier la référence Bontex' : 'Nouvelle référence Bontex' }}</h2>
+        </div>
+        <button type="button" class="rs-modal-close" (click)="closeModal()" aria-label="Fermer">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="rs-modal-body" novalidate>
+        <div class="modal-grid">
+          <div>
+            <label for="bx-client" class="rs-label">Client *</label>
+            <input id="bx-client" type="text" formControlName="client" class="rs-input" placeholder="Ex : LOEWE" />
+          </div>
+          <div>
+            <label for="bx-ref" class="rs-label">Référence *</label>
+            <input id="bx-ref" type="text" formControlName="reference" class="rs-input" placeholder="Ex : Horizontal Pouch" />
+          </div>
+          <div>
+            <label for="bx-surf" class="rs-label">Surface unitaire (m²) *</label>
+            <input id="bx-surf" type="number" step="0.000001" min="0.000001" formControlName="surfaceM2" class="rs-input tabular-nums" placeholder="0.001085" />
+          </div>
+          <div>
+            <label for="bx-ep" class="rs-label">Épaisseur Bontex (mm) *</label>
+            <input id="bx-ep" type="number" step="0.5" min="0.1" formControlName="epaisseurMm" class="rs-input tabular-nums" placeholder="2" />
+          </div>
+        </div>
+
+        <div class="rs-modal-footer">
+          <button type="button" class="rs-btn-secondary" (click)="closeModal()">Annuler</button>
+          <button type="submit" class="rs-btn-primary" [disabled]="submitting()">
+            <mat-icon aria-hidden="true">save</mat-icon>
+            <span>{{ submitting() ? 'Enregistrement…' : (editingItem() ? 'Mettre à jour' : 'Ajouter') }}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
